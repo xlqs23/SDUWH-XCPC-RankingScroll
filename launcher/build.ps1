@@ -16,12 +16,13 @@ param(
     [string]$JavaHome,
     [switch]$Test,
     [switch]$StageOnly,
-    [string]$SampleXml = (Join-Path $PSScriptRoot '..\examples\demo-contest.xml')
+    [string]$SampleXml
 )
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $launcherRoot = $PSScriptRoot
+if (-not $SampleXml) { $SampleXml = Join-Path $PSScriptRoot '..\examples\demo-contest.xml' }
 
 function Find-BuildJdk {
     $candidates = New-Object 'System.Collections.Generic.List[string]'
