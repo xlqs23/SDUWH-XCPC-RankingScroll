@@ -94,7 +94,7 @@ if ($LASTEXITCODE -ne 0) { throw '兼容包生成失败；原版 Resolver 文件
 if ($Test) {
     if (-not (Test-Path -LiteralPath $SampleXml -PathType Leaf)) { throw '未找到演示 XML，请还原 examples/demo-contest.xml 或用 -SampleXml 指定演示文件。' }
     $samplePath = [IO.Path]::GetFullPath($SampleXml)
-    $testSources = @('PortableBackendTest.java', 'BackendTest.java', 'StepOptionsTest.java', 'SingleStepPatchTest.java', 'ResolverFontTest.java') | ForEach-Object { Join-Path $launcherRoot ('test\' + $_) }
+    $testSources = @('PortableBackendTest.java', 'BackendTest.java', 'StepOptionsTest.java', 'SingleStepPatchTest.java', 'ResolverFontTest.java', 'SplashBrandingTest.java') | ForEach-Object { Join-Path $launcherRoot ('test\' + $_) }
     $testClasses = Join-Path $stage 'test-classes'
     $testOutput = Join-Path $stage 'test-output'
     New-Item -ItemType Directory -Path $testClasses -Force | Out-Null
@@ -111,6 +111,8 @@ if ($Test) {
         if ($LASTEXITCODE -ne 0) { throw '逐步揭晓兼容测试未通过，已停止发布构建结果。' }
         & $java '-Djava.awt.headless=true' '-Dfile.encoding=UTF-8' -cp "$testClasses;$testClassPath" xcpc.ResolverFontTest
         if ($LASTEXITCODE -ne 0) { throw '中文字体兼容测试未通过，已停止发布构建结果。' }
+        & $java '-Djava.awt.headless=true' '-Dfile.encoding=UTF-8' -cp "$testClasses;$testClassPath" xcpc.SplashBrandingTest $samplePath $testOutput
+        if ($LASTEXITCODE -ne 0) { throw '开场学校标识测试未通过，已停止发布构建结果。' }
     } finally { Pop-Location }
 }
 

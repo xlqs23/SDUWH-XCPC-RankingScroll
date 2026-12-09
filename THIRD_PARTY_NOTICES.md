@@ -15,6 +15,7 @@ The ICPC Software License is **not the MIT License**. Its conditions include a r
 The compatibility work includes:
 
 - `launcher/src/org/icpc/tools/contest/model/internal/Ranking.java`: an adaptation of the ICPC ranking implementation that omits unofficial teams from official rank numbering.
+- `launcher/src/org/icpc/tools/presentation/contest/internal/presentations/resolver/SplashPresentation.java`: an adaptation of the Resolver opening splash presentation that preserves the contest title, pending count and ICPC Foundation centerpiece while displaying an optional hosting school emblem and name in the bottom area.
 - `launcher/tools/PatchPresentation.java`: a reproducible build-time patch of two upstream presentation classes and the Resolver argument parser. It changes rank text for unofficial teams and accepts a first-row single-step threshold. The generated `compatibility.jar` contains modified upstream classes.
 
 The upstream license and attribution must accompany these adapted components and their binary distributions. This project does not relicense the upstream implementation or third-party dependencies as MIT.

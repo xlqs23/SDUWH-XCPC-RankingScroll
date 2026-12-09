@@ -35,14 +35,14 @@ internal static class NativeLauncher
                 catch (AbandonedMutexException) { ownsInstance = true; }
                 if (!ownsInstance)
                 {
-                    MessageBox.Show("滚榜助手已经打开，请切换到现有窗口继续操作。", "XCPC 滚榜助手", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show("滚榜助手已在运行。", "XCPC 滚榜助手", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return 0;
                 }
             }
             Directory.CreateDirectory(logs);
             string javaw = FindJava();
             if (javaw == null)
-                throw new InvalidOperationException("未找到 Java 17 或更新版本。\n请安装 64 位 Java 17+，或把 JAVA_HOME 设置为 Java 安装目录，然后重新双击本程序。");
+                throw new InvalidOperationException("未找到 64 位 Java 17 或更高版本，请先安装 Java 17+。");
 
             if (checkJava)
             {
@@ -54,7 +54,7 @@ internal static class NativeLauncher
             string appJar = Path.Combine(root, "launcher", "xcpc-launcher.jar");
             string resolver = Path.Combine(root, "resolver-2.7.1470", "lib");
             if (!File.Exists(compatibilityJar) || !File.Exists(appJar) || !File.Exists(Path.Combine(resolver, "resolver.jar")))
-                throw new FileNotFoundException("启动文件不完整。请将本程序与 launcher 和 resolver-2.7.1470 文件夹放在同一目录。");
+                throw new FileNotFoundException("缺少启动组件，请确认 launcher 与 resolver-2.7.1470 目录完整。");
 
             string arguments = "-Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -cp "
                 + Quote(compatibilityJar + ";" + appJar + ";" + Path.Combine(resolver, "*")) + " xcpc.Launcher";
@@ -87,7 +87,7 @@ internal static class NativeLauncher
                 child.WaitForExit();
                 if (child.ExitCode != 0)
                 {
-                    ShowError("滚榜助手未能正常运行（退出码 " + child.ExitCode + "）。\n详细信息已保存到：\n" + nativeLog + "\n" + Path.Combine(logs, "launcher.log"));
+                    ShowError("程序异常退出（代码 " + child.ExitCode + "）。\n日志：" + nativeLog);
                 }
                 return child.ExitCode;
             }

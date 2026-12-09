@@ -33,7 +33,7 @@ public final class ContestService {
     public static final class Loaded {
         public final Path source;
         public final String title, contestId;
-        public final int durationMinutes, freezeMinutes, submissionCount, pendingCount;
+        public final int durationMinutes, freezeMinutes, submissionCount, pendingCount, problemCount;
         public final List<TeamRow> teams;
         public final List<String> warnings;
         private final Contest contest;
@@ -43,6 +43,7 @@ public final class ContestService {
             durationMinutes = (int)(contest.getDuration() / 60000);
             freezeMinutes = contest.getFreezeDuration() == null ? 60 : (int)(contest.getFreezeDuration() / 60000);
             submissionCount = contest.getNumSubmissions();
+            problemCount = contest.getNumProblems();
             int pending = 0;
             for (ISubmission sub : contest.getSubmissions()) if (!contest.isJudged(sub)) pending++;
             pendingCount = pending;
@@ -96,7 +97,7 @@ public final class ContestService {
         Set<String> judgementNames = new HashSet<>();
         for (Element judgement : children(root, "judgement")) judgementNames.add(value(judgement, "acronym"));
         List<Element> runs = children(root, "run");
-        if (runs.isEmpty()) warnings.add("文件中没有提交记录；请确认导出了正确的比赛。");
+        if (runs.isEmpty()) warnings.add("文件中没有提交记录。");
         // PTA supplies language IDs; the legacy ICPC importer expects language names.
         for (Element run : runs) {
             if ("true".equalsIgnoreCase(value(run, "judged")) && !judgementNames.isEmpty() && !judgementNames.contains(value(run, "result")))
@@ -156,7 +157,7 @@ public final class ContestService {
             if (contest.getLanguageById(submission.getLanguageId()) == null)
                 throw new IOException("提交 " + submission.getId() + " 的语言不在 XML 的语言列表中。");
             if (submission.getContestTime() < 0 || submission.getContestTime() >= contest.getDuration())
-                warnings.add("提交 " + submission.getId() + " 在比赛时间以外，Resolver 会忽略它。");
+                warnings.add("提交 " + submission.getId() + " 超出比赛时间范围，已忽略。");
         }
         return new Loaded(source, compact(contest), warnings);
     }
@@ -201,19 +202,19 @@ public final class ContestService {
         addMedal(contest, eligible, gold, silver, "silver", "银奖", medals);
         addMedal(contest, eligible, gold + silver, bronze, "bronze", "铜奖", medals);
         if (eligible.stream().limit((long)gold + silver + bronze).anyMatch(team -> contest.getStanding(team).getNumSolved() == 0))
-            warnings.add("奖牌名单中有未通过题目的队伍，请核对获奖预览和奖牌数量。");
+            warnings.add("获奖名单中包含未通过题目的队伍。");
         // Presence of an explicit empty award prevents Resolver from generating its default 4/4/4 awards.
         if (gold + silver + bronze == 0)
             contest.add(new Award(IAward.OTHER, "xcpc-no-awards", new String[0], "不设置奖项", IAward.DisplayMode.IGNORE));
         for (int boundary : new int[]{gold, gold + silver, gold + silver + bronze}) {
             if (boundary > 0 && boundary < eligible.size()) {
                 IStanding left = contest.getStanding(eligible.get(boundary - 1)), right = contest.getStanding(eligible.get(boundary));
-                if (left.getRank() == right.getRank()) warnings.add("奖牌边界落在并列名次 " + left.getRank() + " 中；当前按输入数量分配，请先核对获奖预览。");
+                if (left.getRank() == right.getRank()) warnings.add("第 " + left.getRank() + " 名存在并列且跨越奖牌线，当前按设置数量分配。");
             }
         }
         int frozenSubmissions = 0;
         for (ISubmission s : contest.getSubmissions()) if (s.getContestTime() >= contest.getDuration() - freezeMinutes * 60000L && s.getContestTime() < contest.getDuration()) frozenSubmissions++;
-        if (frozenSubmissions == 0) warnings.add("封榜区间内没有提交，滚榜时不会出现待揭晓的提交。");
+        if (frozenSubmissions == 0) warnings.add("封榜时段内没有待揭晓的提交。");
         List<ResultRow> rows = new ArrayList<>();
         for (ITeam team : contest.getOrderedTeams()) rows.add(new ResultRow(contest, team, medals.getOrDefault(team.getId(), "")));
         Files.createDirectories(feed.getParent());
